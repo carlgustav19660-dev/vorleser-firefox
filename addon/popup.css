@@ -1,0 +1,50 @@
+:root {
+  --bg: #ffffff; --fg: #0f172a; --muted: #64748b; --line: #e2e8f0;
+  --btn: #f1f5f9; --btn-h: #e2e8f0; --accent: #2563eb; --accent-h: #1d4ed8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1e293b; --fg: #f1f5f9; --muted: #94a3b8; --line: #334155;
+    --btn: #334155; --btn-h: #475569;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  width: 320px; margin: 0; padding: 14px;
+  font: 13px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--fg);
+}
+h1 { font-size: 16px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+h1 img { width: 22px; height: 22px; }
+.row { display: flex; gap: 6px; margin-bottom: 6px; }
+.row button { flex: 1; }
+.controls button { font-size: 15px; }
+button {
+  font: inherit; color: inherit; background: var(--btn); border: 0; border-radius: 8px;
+  padding: 7px 10px; cursor: pointer; width: 100%;
+}
+.row button { width: auto; }
+button:hover { background: var(--btn-h); }
+button.primary { background: var(--accent); color: #fff; font-weight: 600; }
+button.primary:hover { background: var(--accent-h); }
+label { display: block; margin: 10px 0 4px; color: var(--muted); }
+label span { color: var(--fg); font-variant-numeric: tabular-nums; }
+select, textarea, input[type=range] { display: block; width: 100%; margin-top: 4px; }
+select, textarea {
+  font: inherit; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px;
+}
+textarea { resize: vertical; margin-bottom: 6px; }
+label.check { display: flex; align-items: center; gap: 6px; color: var(--fg); margin-bottom: 10px; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0 4px; }
+#status { min-height: 1.2em; margin: 10px 0 4px; color: #dc2626; }
+.hint { color: var(--muted); font-size: 11px; margin: 0 0 4px; }
+.hint a { color: var(--muted); }
+[hidden] { display: none !important; }
+.credits { margin-top: 8px; color: var(--muted); font-size: 11px; }
+.credits summary { cursor: pointer; }
+.credits p, .credits ul { margin: 6px 0; }
+.credits ul { padding-left: 16px; }
+#progress { margin-top: 8px; }
+.pbar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 3px; }
+#progressFill { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+#progressText { color: var(--muted); }

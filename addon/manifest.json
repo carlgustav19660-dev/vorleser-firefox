@@ -1,0 +1,43 @@
+{
+  "manifest_version": 2,
+  "name": "Vorleser",
+  "version": "2.2.0",
+  "description": "Lässt markierten Text oder ganze Webseiten vorlesen – mit natürlicher KI-Stimme, komplett offline.",
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "vorleser@local.addon",
+      "strict_min_version": "115.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
+  "permissions": ["activeTab", "contextMenus", "storage", "unlimitedStorage"],
+  "background": {
+    "page": "background.html"
+  },
+  "content_security_policy": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'",
+  "browser_action": {
+    "default_title": "Vorleser",
+    "default_popup": "popup.html",
+    "default_icon": "icon.svg"
+  },
+  "commands": {
+    "read": {
+      "suggested_key": { "default": "Alt+Shift+L" },
+      "description": "Auswahl vorlesen (oder ganze Seite, wenn nichts markiert ist)"
+    },
+    "toggle-pause": {
+      "suggested_key": { "default": "Alt+Shift+P" },
+      "description": "Pause / Fortsetzen"
+    },
+    "stop": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "Vorlesen stoppen"
+    }
+  }
+}

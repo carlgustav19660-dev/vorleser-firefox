@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1><img src="icon.svg" alt=""> Vorleser</h1>
+
+  <div class="row">
+    <button id="readSelection" class="primary">Auswahl vorlesen</button>
+    <button id="readPage" class="primary">Seite vorlesen</button>
+  </div>
+  <div class="row controls">
+    <button id="prev" title="Zurück">⏮</button>
+    <button id="pause" title="Pause / Fortsetzen">⏯</button>
+    <button id="next" title="Weiter">⏭</button>
+    <button id="stop" title="Stopp">⏹</button>
+  </div>
+
+  <label>Eigener Text
+    <textarea id="customText" rows="3" placeholder="Text hier einfügen …"></textarea>
+  </label>
+  <button id="readCustom">Diesen Text vorlesen</button>
+
+  <hr>
+
+  <label>Stimmen-Art
+    <select id="engine">
+      <option value="piper">KI-Stimme (natürlich, offline)</option>
+      <option value="system">Firefox-Stimme (einfach)</option>
+    </select>
+  </label>
+
+  <div id="piperSettings">
+    <label>KI-Stimme
+      <select id="piperVoice"></select>
+    </label>
+    <label>Für englische Seiten
+      <select id="piperVoiceEn"></select>
+    </label>
+    <div id="progress" hidden>
+      <div class="pbar"><div id="progressFill"></div></div>
+      <small id="progressText"></small>
+    </div>
+  </div>
+
+  <div id="systemSettings">
+    <label>Firefox-Stimme
+      <select id="voice"></select>
+    </label>
+    <label>Tonhöhe <span id="pitchVal"></span>
+      <input id="pitch" type="range" min="0.5" max="2" step="0.1">
+    </label>
+  </div>
+
+  <label>Tempo <span id="rateVal"></span>
+    <input id="rate" type="range" min="0.5" max="2.5" step="0.1">
+  </label>
+  <label class="check"><input id="showBar" type="checkbox"> Steuerleiste auf der Seite anzeigen</label>
+  <button id="test">Stimme testen</button>
+
+  <p id="status"></p>
+  <p class="hint">Tastenkürzel: Alt+Shift+L vorlesen · Alt+Shift+P Pause · Alt+Shift+S Stopp</p>
+  <p class="hint"><a href="#" id="deleteVoices">Heruntergeladene KI-Stimmen löschen</a></p>
+
+  <details class="credits">
+    <summary>Lizenzen &amp; Danksagungen</summary>
+    <p>Vorleser ist freie Software unter der GNU GPL v3. Der vorgelesene Text verlässt nie deinen Rechner.
+       Die KI-Stimmen werden einmalig von huggingface.co (rhasspy/piper-voices) geladen.</p>
+    <ul>
+      <li>Sprachsynthese: Piper (Rhasspy / Michael Hansen), MIT</li>
+      <li>Aussprache: eSpeak NG, GPL v3; piper-phonemize (WASM: diffusionstudio/piper-wasm), MIT</li>
+      <li>KI-Laufzeit: ONNX Runtime Web (Microsoft), MIT</li>
+    </ul>
+    <p>Stimmen:</p>
+    <ul id="voiceCredits"></ul>
+  </details>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
