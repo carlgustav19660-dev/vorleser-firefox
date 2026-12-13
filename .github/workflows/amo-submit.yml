@@ -1,0 +1,84 @@
+# Reicht eine neue Version bei addons.mozilla.org (AMO) ein, sobald auf GitHub
+# ein Release veröffentlicht wird. Mozilla prüft die Version danach wie gewohnt.
+#
+# Benötigte Repository-Secrets (Settings → Secrets and variables → Actions):
+#   AMO_JWT_ISSUER  – "JWT-Aussteller" von addons.mozilla.org/developers/addon/api/key/
+#   AMO_JWT_SECRET  – "JWT-Geheimnis" von derselben Seite
+
+name: Bei Mozilla einreichen
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Versionsnummer prüfen
+        id: version
+        run: |
+          VERSION=$(node -p "require('./addon/manifest.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "release" ]; then
+            TAG="${{ github.event.release.tag_name }}"
+            if [ "${TAG#v}" != "$VERSION" ]; then
+              echo "::error::Release-Tag $TAG passt nicht zur Version $VERSION in addon/manifest.json"
+              exit 1
+            fi
+          fi
+          echo "Version: $VERSION"
+
+      - name: Quelltext-Paket erzeugen
+        run: git archive --format=zip -o "$RUNNER_TEMP/vorleser-source.zip" HEAD
+
+      - name: Angaben für Mozilla vorbereiten
+        env:
+          NOTES: ${{ github.event.release.body }}
+        run: |
+          node -e '
+            const notes = (process.env.NOTES || "").trim();
+            const meta = { version: {
+              approval_notes: "Automated submission from https://github.com/${{ github.repository }} (tag ${{ github.ref_name }}). " +
+                "The attached source package is the git tree of this tag. Build instructions: README.md, section \"Selbst bauen\" " +
+                "(npm install && npm run build:libs && npm run package). Third-party files in addon/lib/ are unchanged copies from npm " +
+                "(onnxruntime-web, @diffusionstudio/piper-wasm); only piper_phonemize.data is trimmed to de/en by build/build-libs.cjs " +
+                "and piper_phonemize.mjs gets one appended export default line. The \"Unsafe call to import\" warning is inside " +
+                "Microsoft ONNX Runtime and loads its own bundled ort-wasm-simd-threaded.mjs from the extension package."
+            } };
+            if (notes) meta.version.release_notes = { de: notes };
+            require("fs").writeFileSync(process.env.RUNNER_TEMP + "/amo-metadata.json", JSON.stringify(meta, null, 2));
+          '
+          cat "$RUNNER_TEMP/amo-metadata.json"
+
+      - name: Bei addons.mozilla.org einreichen
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          npx --yes web-ext@10 sign \
+            --source-dir addon \
+            --artifacts-dir "$RUNNER_TEMP/artifacts" \
+            --channel listed \
+            --approval-timeout 0 \
+            --amo-metadata "$RUNNER_TEMP/amo-metadata.json" \
+            --upload-source-code "$RUNNER_TEMP/vorleser-source.zip"
+
+      - name: Add-on-Datei an das Release hängen
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm run package
+          mv vorleser.xpi "vorleser-${{ steps.version.outputs.version }}-unsigniert.xpi"
+          gh release upload "${{ github.event.release.tag_name }}" "vorleser-${{ steps.version.outputs.version }}-unsigniert.xpi" --clobber

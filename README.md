@@ -63,6 +63,18 @@ npm run package      # erzeugt vorleser.xpi
 
 `build-libs.cjs` übernimmt alle Dateien unverändert, nur `piper_phonemize.data` wird auf die deutschen und englischen Wörterbücher gekürzt (die Lautschrift bleibt identisch) und `piper_phonemize.mjs` erhält eine `export default`-Zeile, damit es als ES-Modul geladen werden kann.
 
+## Neue Version veröffentlichen
+
+Neue Versionen werden automatisch bei addons.mozilla.org eingereicht (GitHub Actions, [`.github/workflows/amo-submit.yml`](.github/workflows/amo-submit.yml)):
+
+1. In `addon/manifest.json` die `version` erhöhen (z. B. `2.2.2`) und die Änderung auf GitHub hochladen.
+2. Auf GitHub ein **Release** erstellen: Tag `v` + Versionsnummer (z. B. `v2.2.2`). Der Release-Text wird als Versionshinweis bei Mozilla übernommen.
+3. GitHub reicht das Add-on samt Quelltext ein. Mozilla prüft die Version und schickt eine E-Mail, sobald sie freigegeben ist.
+
+Einmalig nötig sind zwei Repository-Secrets (Settings → Secrets and variables → Actions) mit den Werten von [addons.mozilla.org/developers/addon/api/key/](https://addons.mozilla.org/developers/addon/api/key/): `AMO_JWT_ISSUER` (JWT-Aussteller) und `AMO_JWT_SECRET` (JWT-Geheimnis).
+
+Hinweis: Eine neue Einreichung ersetzt eine Version, die noch auf die Prüfung wartet.
+
 ## Lizenz und Danksagungen
 
 Vorleser ist freie Software unter der **GNU General Public License v3.0** (siehe [LICENSE](LICENSE)).
