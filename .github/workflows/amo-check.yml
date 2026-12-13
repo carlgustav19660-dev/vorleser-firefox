@@ -1,0 +1,57 @@
+# Testlauf: prüft nur, ob der Mozilla-API-Schlüssel funktioniert und das Add-on
+# gebaut werden kann. Reicht NICHTS bei addons.mozilla.org ein.
+name: Schlüssel testen (ohne Einreichen)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Anmeldung bei addons.mozilla.org prüfen
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          node - <<'JS'
+          const crypto = require('crypto');
+          const iss = (process.env.AMO_JWT_ISSUER || '').trim();
+          const secret = (process.env.AMO_JWT_SECRET || '').trim();
+          if (!iss || !secret) { console.error('FEHLER: Secret fehlt oder ist leer.'); process.exit(1); }
+          if (!iss.startsWith('user:')) console.log('Hinweis: AMO_JWT_ISSUER beginnt nicht mit "user:" – evtl. vertauscht?');
+          const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+          const now = Math.floor(Date.now() / 1000);
+          const head = b64({ alg: 'HS256', typ: 'JWT' });
+          const body = b64({ iss, jti: crypto.randomUUID(), iat: now, exp: now + 60 });
+          const sig = crypto.createHmac('sha256', secret).update(head + '.' + body).digest('base64url');
+          (async () => {
+            const r = await fetch('https://addons.mozilla.org/api/v5/accounts/profile/', {
+              headers: { Authorization: 'JWT ' + head + '.' + body + '.' + sig }
+            });
+            if (!r.ok) {
+              console.error('FEHLER: Mozilla lehnt den Schlüssel ab (HTTP ' + r.status + ').');
+              console.error((await r.text()).slice(0, 300));
+              process.exit(1);
+            }
+            const p = await r.json();
+            console.log('OK: Angemeldet bei addons.mozilla.org als "' + (p.name || p.username) + '".');
+          })();
+          JS
+
+      - name: Add-on bauen
+        run: |
+          npm run package
+          ls -la *.xpi
+
+      - name: Add-on prüfen (web-ext lint)
+        run: npx --yes web-ext@10 lint --source-dir addon
