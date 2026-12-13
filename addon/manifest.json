@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Vorleser",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Lässt markierten Text oder ganze Webseiten vorlesen – mit natürlicher KI-Stimme, komplett offline.",
   "icons": {
     "48": "icon.svg",

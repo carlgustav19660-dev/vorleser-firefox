@@ -153,12 +153,21 @@ async function playCurrent() {
   catch (e) {
     if (gen !== P.gen) return;
     if (e.canceled) { P.cache.delete(i); return playCurrent(); }
+    // Ein einzelnes Textstück, das nicht klappt, überspringen statt alles abzubrechen
+    console.warn("Vorleser: Textstück übersprungen:", P.chunks[i], e);
+    P.failures = (P.failures || 0) + 1;
+    if (P.failures <= 3 && P.idx === i) {
+      P.cache.delete(i);
+      P.idx++;
+      return playCurrent();
+    }
     sendUi({ state: "error", error: e.message });
     P.active = false;
     scheduleIdle();
     return;
   }
   if (gen !== P.gen || !P.active) return;
+  P.failures = 0;
 
   const pauseSec = 0.25;
   const len = res.audio.length + Math.round(res.sampleRate * pauseSec);

@@ -18,8 +18,16 @@ let voiceLoading = null;
 
 // ---------- Text -> Lautschrift (genau wie beim Training der Stimmen) ----------
 
+// Das Modul verträgt nur begrenzt viele Aufrufe hintereinander (es startet bei
+// jedem Aufruf eSpeak neu und verbraucht dabei Speicher). Deshalb wird es
+// regelmäßig frisch erzeugt.
+const PHONEMIZER_MAX_CALLS = 20;
+let phonemizerCalls = 0;
+
 async function getPhonemizer() {
+  if (phonemizer && phonemizerCalls >= PHONEMIZER_MAX_CALLS) phonemizer = null;
   if (!phonemizer) {
+    phonemizerCalls = 0;
     phonemizer = await createPiperPhonemize({
       print: (line) => printed.push(line),
       printErr: (line) => console.warn("Phonemizer:", line),
@@ -30,15 +38,33 @@ async function getPhonemizer() {
 }
 
 // Liefert pro Satz eine Liste von Lautschrift-IDs (mit Anfang ^=1 und Ende $=2).
-async function phonemizeToIds(text, lang) {
+async function runPhonemizer(text, lang) {
   const m = await getPhonemizer();
-  const clean = text.replace(/\s+/g, " ").trim();
-  if (!clean) return [];
+  phonemizerCalls++;
   printed = [];
-  m.callMain(["-l", lang, "--input", JSON.stringify([{ text: clean }]), "--espeak_data", "/espeak-ng-data"]);
+  m.callMain(["-l", lang, "--input", JSON.stringify([{ text }]), "--espeak_data", "/espeak-ng-data"]);
   const line = printed.find((l) => l.trim().startsWith("{"));
   if (!line) throw new Error("Lautschrift konnte nicht erzeugt werden.");
-  const ids = JSON.parse(line).phoneme_ids || [];
+  return JSON.parse(line).phoneme_ids || [];
+}
+
+async function phonemizeToIds(text, lang) {
+  const clean = text
+    .replace(/[­​-‏⁠﻿]/g, "")   // weiche Trennstriche, unsichtbare Zeichen
+    .replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+  let ids;
+  try {
+    ids = await runPhonemizer(clean, lang);
+  } catch (e) {
+    // Modul ist abgestürzt: frisch starten und einmal neu versuchen
+    console.warn("Phonemizer neu gestartet:", e);
+    phonemizer = null;
+    ids = await runPhonemizer(clean, lang);
+  }
+  // Nur IDs durchlassen, die das Stimmenmodell kennt
+  const maxId = (cfg.num_symbols || 256) - 1;
+  ids = ids.filter((id) => Number.isInteger(id) && id >= 0 && id <= maxId);
   const sentences = [];
   let cur = [];
   for (const id of ids) {
