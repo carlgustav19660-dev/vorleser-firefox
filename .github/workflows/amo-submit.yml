@@ -40,7 +40,7 @@ jobs:
           echo "Version: $VERSION"
 
       - name: Quelltext-Paket erzeugen
-        run: git archive --format=zip -o "$RUNNER_TEMP/vorleser-source.zip" HEAD
+        run: git archive --format=zip -o "$RUNNER_TEMP/vorleser-source.zip" HEAD -- . ':(exclude)chrome'
 
       - name: Angaben für Mozilla vorbereiten
         env:

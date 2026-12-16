@@ -2,11 +2,12 @@
   "name": "vorleser-firefox",
   "version": "2.2.1",
   "private": true,
-  "description": "Firefox add-on: read web pages aloud with a natural offline AI voice (Piper)",
+  "description": "Firefox and Chrome extension: read web pages aloud with a natural offline AI voice (Piper)",
   "license": "GPL-3.0-only",
   "scripts": {
     "build:libs": "node build/build-libs.cjs",
-    "package": "node build/package.cjs"
+    "package": "node build/package.cjs",
+    "package:chrome": "node build/package-chrome.cjs"
   },
   "devDependencies": {
     "onnxruntime-web": "1.31.1",
